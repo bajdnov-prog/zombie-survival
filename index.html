@@ -1,0 +1,466 @@
+<!doctype html>
+<html lang="bg">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#101619" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>ZOMBIE SURVIVAL — Greyhaven District</title>
+  <style>
+    :root {
+      --bg: rgba(8, 14, 17, .92);
+      --panel: rgba(15, 25, 29, .94);
+      --line: rgba(194, 215, 210, .18);
+      --muted: #9eb0ad;
+      --text: #eef4f1;
+      --accent: #c7ef7a;
+      --danger: #ff6d61;
+      --gold: #ffd36b;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #10191b; color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; touch-action: none; }
+    #game { position: fixed; inset: 0; display: block; width: 100%; height: 100%; }
+    button { border: 1px solid rgba(220,236,226,.2); color: var(--text); background: linear-gradient(180deg, rgba(47,65,66,.96), rgba(22,34,36,.96)); border-radius: 12px; font-weight: 800; letter-spacing: .04em; cursor: pointer; min-height: 44px; padding: 11px 15px; box-shadow: 0 5px 16px rgba(0,0,0,.24); }
+    button:active { transform: translateY(1px); filter: brightness(1.15); }
+    button.primary { color: #152014; background: linear-gradient(180deg, #d9ff91, #a4d75b); border-color: rgba(231,255,190,.65); }
+    button.ghost { background: rgba(13,22,25,.72); }
+    button:disabled { opacity: .42; cursor: not-allowed; }
+    .hidden { display: none !important; }
+    #topHud { position: fixed; z-index: 4; left: max(12px, env(safe-area-inset-left)); right: max(12px, env(safe-area-inset-right)); top: max(10px, env(safe-area-inset-top)); display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; pointer-events: none; }
+    .hud-card { background: rgba(7,14,16,.78); border: 1px solid var(--line); border-radius: 12px; padding: 8px 11px; min-width: 88px; backdrop-filter: blur(8px); box-shadow: 0 4px 14px rgba(0,0,0,.22); }
+    .hud-label { color: var(--muted); font-size: 9px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
+    .hud-value { font-size: 17px; font-weight: 900; margin-top: 2px; font-variant-numeric: tabular-nums; }
+    #healthBar { height: 5px; background: rgba(255,255,255,.14); border-radius: 9px; overflow: hidden; margin-top: 5px; width: 112px; }
+    #healthFill { height: 100%; width: 100%; background: #b6e76b; transition: width .2s; }
+    #controls { position: fixed; z-index: 5; inset: auto 0 max(12px, env(safe-area-inset-bottom)) 0; display: flex; justify-content: space-between; align-items: flex-end; padding: 0 max(16px, env(safe-area-inset-left)) 0 max(16px, env(safe-area-inset-right)); pointer-events: none; }
+    #stickBase { width: 116px; height: 116px; border-radius: 50%; border: 1px solid rgba(225,240,230,.32); background: rgba(7,14,16,.42); position: relative; pointer-events: auto; touch-action: none; box-shadow: inset 0 0 24px rgba(0,0,0,.28); }
+    #stickKnob { position: absolute; width: 48px; height: 48px; left: 34px; top: 34px; border-radius: 50%; background: rgba(211,238,172,.72); border: 2px solid rgba(244,255,224,.8); box-shadow: 0 3px 15px rgba(0,0,0,.35); }
+    #rightControls { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; pointer-events: auto; }
+    #fireBtn { width: 78px; height: 78px; border-radius: 50%; border: 2px solid rgba(255,230,202,.65); background: radial-gradient(circle at 35% 28%, #e59b65, #873f32 75%); font-size: 12px; box-shadow: 0 4px 18px rgba(0,0,0,.38); }
+    #sprintBtn { min-width: 78px; border-radius: 22px; background: rgba(12,21,24,.82); font-size: 10px; }
+    #lookHint { position: fixed; z-index: 3; right: 112px; bottom: max(34px, env(safe-area-inset-bottom)); color: rgba(235,245,236,.56); font-size: 9px; letter-spacing: .1em; pointer-events: none; }
+    #lobby, #result, #modal { position: fixed; z-index: 10; inset: 0; display: flex; align-items: center; justify-content: center; padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom)); background: linear-gradient(110deg, rgba(4,10,12,.92), rgba(4,10,12,.46) 58%, rgba(4,10,12,.86)); backdrop-filter: blur(7px); overflow: auto; }
+    .menu-panel { width: min(660px, 100%); max-height: 100%; overflow: auto; border: 1px solid rgba(218,237,221,.19); border-radius: 20px; background: linear-gradient(145deg, rgba(18,30,32,.97), rgba(8,15,18,.97)); box-shadow: 0 18px 70px rgba(0,0,0,.52); padding: 20px; }
+    .eyebrow { color: var(--accent); font-size: 10px; font-weight: 900; letter-spacing: .22em; }
+    h1 { margin: 7px 0 3px; font-size: clamp(29px, 7vw, 46px); line-height: .96; letter-spacing: -.04em; }
+    .subtitle { color: #a9bbb5; font-size: 12px; margin: 7px 0 17px; letter-spacing: .08em; }
+    .menu-grid { display: grid; grid-template-columns: 1.15fr .85fr; gap: 12px; }
+    .section-card { border: 1px solid var(--line); background: rgba(255,255,255,.035); border-radius: 14px; padding: 13px; }
+    .section-title { font-size: 10px; font-weight: 900; letter-spacing: .16em; color: var(--muted); margin-bottom: 10px; }
+    .map-card { border: 1px solid rgba(205,228,208,.2); border-radius: 12px; padding: 12px; background: linear-gradient(135deg, rgba(75,95,80,.23), rgba(21,34,35,.6)); margin-bottom: 9px; }
+    .map-card.selected { border-color: rgba(199,239,122,.8); box-shadow: inset 0 0 0 1px rgba(199,239,122,.14); }
+    .map-name { font-weight: 900; font-size: 14px; }
+    .map-desc { color: var(--muted); font-size: 10px; margin-top: 4px; line-height: 1.4; }
+    .map-tag { display: inline-block; margin-top: 8px; font-size: 9px; font-weight: 900; color: var(--accent); letter-spacing: .08em; }
+    .stats-row { display: flex; justify-content: space-between; padding: 7px 0; border-bottom: 1px solid rgba(255,255,255,.07); font-size: 12px; }
+    .stats-row:last-child { border-bottom: 0; }
+    .muted { color: var(--muted); }
+    .duration-row { display: flex; gap: 7px; }
+    .duration-row button { flex: 1; min-height: 36px; padding: 7px; font-size: 11px; }
+    .duration-row button.active { border-color: var(--accent); color: var(--accent); background: rgba(153,196,91,.12); }
+    #startBtn { width: 100%; margin-top: 12px; min-height: 52px; font-size: 14px; }
+    .menu-actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 9px; }
+    .menu-actions button { min-height: 40px; padding: 8px 5px; font-size: 10px; }
+    .fineprint { color: rgba(192,208,199,.55); font-size: 9px; line-height: 1.45; margin-top: 13px; }
+    .modal-title { font-size: 22px; font-weight: 950; margin: 0 0 8px; }
+    .shop-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 0; border-bottom: 1px solid rgba(255,255,255,.08); }
+    .shop-item:last-child { border-bottom: 0; }
+    .shop-name { font-size: 13px; font-weight: 900; }
+    .shop-desc { font-size: 10px; color: var(--muted); margin-top: 3px; }
+    .shop-item button { min-width: 95px; font-size: 10px; padding: 8px; }
+    #countdown { position: fixed; z-index: 6; left: 50%; top: 40%; transform: translate(-50%,-50%); text-align: center; text-shadow: 0 5px 22px #000; pointer-events: none; }
+    #countdownNum { font-size: clamp(70px, 18vw, 120px); line-height: 1; font-weight: 1000; color: #f0ffd7; }
+    #countdownLabel { font-size: 11px; letter-spacing: .28em; font-weight: 900; color: #d3e2d4; }
+    #toast { position: fixed; z-index: 20; top: max(72px, env(safe-area-inset-top) + 60px); left: 50%; transform: translateX(-50%); background: rgba(8,15,17,.92); border: 1px solid var(--line); border-radius: 20px; padding: 9px 14px; color: #f0f5ed; font-size: 11px; font-weight: 800; opacity: 0; transition: opacity .2s; pointer-events: none; white-space: nowrap; }
+    #crosshair { position: fixed; z-index: 2; left: 50%; top: 48%; width: 13px; height: 13px; transform: translate(-50%,-50%); pointer-events: none; opacity: .6; }
+    #crosshair:before, #crosshair:after { content: ''; position: absolute; background: rgba(240,249,230,.8); border-radius: 2px; }
+    #crosshair:before { width: 1px; height: 13px; left: 6px; }
+    #crosshair:after { height: 1px; width: 13px; top: 6px; }
+    @media (max-width: 560px) {
+      .menu-panel { padding: 15px; }
+      .menu-grid { grid-template-columns: 1fr; }
+      .menu-grid .side-card { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+      #stickBase { width: 104px; height: 104px; }
+      #stickKnob { left: 28px; top: 28px; }
+      #fireBtn { width: 70px; height: 70px; }
+      #healthBar { width: 84px; }
+      .hud-card { min-width: 72px; padding: 7px 8px; }
+      .hud-value { font-size: 15px; }
+    }
+    @media (orientation: portrait) and (max-width: 700px) {
+      #lookHint { right: 98px; bottom: max(30px, env(safe-area-inset-bottom)); }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="game"></canvas>
+
+  <div id="topHud" class="hidden">
+    <div class="hud-card"><div class="hud-label">Здраве</div><div class="hud-value" id="healthText">100</div><div id="healthBar"><div id="healthFill"></div></div></div>
+    <div class="hud-card"><div class="hud-label">Оставащо време</div><div class="hud-value" id="timerText">05:00</div></div>
+    <div class="hud-card"><div class="hud-label">Монети</div><div class="hud-value" id="coinText">0</div></div>
+    <div class="hud-card"><div class="hud-label">Убити</div><div class="hud-value" id="killText">0</div></div>
+  </div>
+
+  <div id="controls" class="hidden">
+    <div id="stickBase" aria-label="Виртуален джойстик"><div id="stickKnob"></div></div>
+    <div id="rightControls">
+      <button id="fireBtn">FIRE</button>
+      <button id="sprintBtn" class="ghost">SPRINT</button>
+    </div>
+  </div>
+  <div id="lookHint" class="hidden">ПЛЪЗНИ ВДЯСНО ЗА ЗАВЪРТАНЕ НА КАМЕРАТА</div>
+  <div id="crosshair" class="hidden"></div>
+  <div id="countdown" class="hidden"><div id="countdownNum">15</div><div id="countdownLabel">ПРИГОТВИ СЕ</div></div>
+  <div id="toast"></div>
+
+  <div id="lobby">
+    <div class="menu-panel">
+      <div class="eyebrow">AN ORIGINAL SURVIVAL WORLD</div>
+      <h1>ZOMBIE<br>SURVIVAL</h1>
+      <div class="subtitle">GREYHAVEN DISTRICT · СЕКТОР 01</div>
+      <div class="menu-grid">
+        <div class="section-card">
+          <div class="section-title">ИЗБЕРИ КАРТА</div>
+          <div class="map-card selected">
+            <div class="map-name">GREYHAVEN — QUARANTINE</div>
+            <div class="map-desc">Изоставен град, блокирани улици, разрушени сгради и заразени зони.</div>
+            <div class="map-tag">1 × 1 KM · ЦЕЛЕВИ РАЗМЕР · ПРОТОТИП</div>
+          </div>
+          <div class="map-card"><div class="map-name">PINEWOOD COUNTY</div><div class="map-desc">Гори, селски пътища и малки населени места.</div><div class="map-tag">4 × 4 KM · ПЛАНИРАНА</div></div>
+          <div class="map-card"><div class="map-name">IRON RIDGE</div><div class="map-desc">Военна база, индустриална зона и планински проходи.</div><div class="map-tag">6 × 6 KM · ПЛАНИРАНА</div></div>
+          <div class="map-card"><div class="map-name">THE DEADLANDS</div><div class="map-desc">Голям регион с няколко града и отдалечени селища.</div><div class="map-tag">9 × 9 KM · ПЛАНИРАНА</div></div>
+        </div>
+        <div class="section-card side-card">
+          <div>
+            <div class="section-title">НАСТРОЙ РУНДА</div>
+            <div class="duration-row"><button class="active" data-duration="300">5 MIN</button><button data-duration="600">10 MIN</button></div>
+            <div class="stats-row"><span class="muted">Общо елиминации</span><strong id="totalKills">0</strong></div>
+            <div class="stats-row"><span class="muted">Монети</span><strong id="lobbyCoins">0</strong></div>
+            <div class="stats-row"><span class="muted">Избрано оръжие</span><strong id="lobbyWeapon">PISTOL</strong></div>
+          </div>
+          <div>
+            <div class="section-title">ПОДГОТОВКА</div>
+            <div class="map-desc">15 секунди за подготовка. Елиминирай зомбита, събирай монети и се върни в лобито след края на рунда.</div>
+            <button id="startBtn" class="primary">START MISSION</button>
+            <div class="menu-actions">
+              <button id="armoryBtn">ARMORY</button>
+              <button id="garageBtn">GARAGE</button>
+              <button id="recordsBtn">RECORDS</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="fineprint">ПРОТОТИП 0.1 · Самостоятелна игра без мултиплейър. Градът, героят и моделите в тази версия са генерирани процедурно за проекта. Работата в Safari изисква интернет връзка за зареждане на 3D библиотеката.</div>
+    </div>
+  </div>
+
+  <div id="modal" class="hidden"><div class="menu-panel" style="max-width:520px"><div id="modalContent"></div><button id="closeModal" class="ghost" style="width:100%;margin-top:14px">НАЗАД</button></div></div>
+
+  <div id="result" class="hidden"><div class="menu-panel" style="max-width:460px;text-align:center"><div class="eyebrow">MISSION COMPLETE</div><h1 style="font-size:34px">РЕЗУЛТАТ</h1><p class="muted" id="resultReason">Рундът приключи.</p><div class="stats-row"><span>Убити зомбита</span><strong id="resultKills">0</strong></div><div class="stats-row"><span>Спечелени монети</span><strong id="resultCoins">0</strong></div><div class="stats-row"><span>Общо монети</span><strong id="resultTotal">0</strong></div><button id="returnLobby" class="primary" style="width:100%;margin-top:18px">ВРЪЩАНЕ В ЛОБИТО</button></div></div>
+
+  <script type="module">
+    import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js';
+
+    // ZOMBIE SURVIVAL — Greyhaven District prototype 0.1
+    // All game-world geometry below is original and generated procedurally in this file.
+    const $ = (id) => document.getElementById(id);
+    const canvas = $('game');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x9aa8a1);
+    scene.fog = new THREE.Fog(0x9aa8a1, 58, 190);
+
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'low-power' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.35));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = false;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.05;
+
+    const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.1, 260);
+    camera.position.set(0, 7.5, 11);
+    const hemi = new THREE.HemisphereLight(0xdce9dc, 0x303a32, 2.0);
+    scene.add(hemi);
+    const sun = new THREE.DirectionalLight(0xffe6c1, 2.0);
+    sun.position.set(-35, 65, 24);
+    scene.add(sun);
+
+    const mats = {
+      ground: new THREE.MeshStandardMaterial({ color: 0x515b50, roughness: 1 }),
+      road: new THREE.MeshStandardMaterial({ color: 0x252d2f, roughness: 1 }),
+      concrete: new THREE.MeshStandardMaterial({ color: 0x777b73, roughness: 1 }),
+      stripe: new THREE.MeshStandardMaterial({ color: 0xc3b98d, roughness: 1 }),
+      building: [0x77766d,0x666d6a,0x827d70,0x5e6765,0x887f70].map(c => new THREE.MeshStandardMaterial({ color: c, roughness: 1 })),
+      dark: new THREE.MeshStandardMaterial({ color: 0x20292a, roughness: .95 }),
+      glass: new THREE.MeshStandardMaterial({ color: 0x354a4c, roughness: .35, metalness: .25 }),
+      window: new THREE.MeshStandardMaterial({ color: 0x263e43, roughness: .35, metalness: .1 }),
+      player: new THREE.MeshStandardMaterial({ color: 0x465b4d, roughness: .95 }),
+      skin: new THREE.MeshStandardMaterial({ color: 0xc1a080, roughness: 1 }),
+      zombieSkin: new THREE.MeshStandardMaterial({ color: 0x87927c, roughness: 1 }),
+      zombieCloth: new THREE.MeshStandardMaterial({ color: 0x4c4941, roughness: 1 }),
+      tire: new THREE.MeshStandardMaterial({ color: 0x101414, roughness: 1 }),
+      carPaint: [0x59645f,0x5b5048,0x6e7470,0x303a3c].map(c => new THREE.MeshStandardMaterial({ color: c, roughness: .7, metalness: .25 })),
+      glow: new THREE.MeshBasicMaterial({ color: 0xffc46a })
+    };
+    const obstacles = [];
+    const zombies = [];
+    const tracers = [];
+    const world = new THREE.Group(); scene.add(world);
+    let seed = 19861228;
+    function rand(){ seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }
+    function box(parent, x,y,z, sx,sy,sz, material, cast=false){ const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),material); m.position.set(x,y,z); if(cast)m.castShadow=true; parent.add(m); return m; }
+    function addObstacle(x,z,w,d){ obstacles.push({minX:x-w/2,maxX:x+w/2,minZ:z-d/2,maxZ:z+d/2}); }
+    function blocked(x,z,r=.8){ return obstacles.some(o => x+r>o.minX && x-r<o.maxX && z+r>o.minZ && z-r<o.maxZ); }
+
+    // Original fictional district: road grid, concrete blocks, buildings, wrecks and sparse vegetation.
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(230,230), mats.ground); floor.rotation.x=-Math.PI/2; floor.position.y=-.12; world.add(floor);
+    box(world,0,-.045,0,230,.08,13,mats.road);
+    box(world,0,-.04,0,13,.08,230,mats.road);
+    // Secondary streets form a loose grid around the central avenue.
+    [-78,-39,39,78].forEach(v=>{ box(world,v,-.035,0,8,.07,220,mats.road); box(world,0,-.035,v,220,.07,8,mats.road); });
+    for(let i=-105;i<=105;i+=8){ box(world,i,.006,0,3,.015,.16,mats.stripe); box(world,0,.006,i,.16,.015,3,mats.stripe); }
+    // Pavement strips alongside central streets.
+    [-8,8].forEach(x=>box(world,x,.015,0,1.2,.03,220,mats.concrete));
+    [-8,8].forEach(z=>box(world,0,.015,z,220,.03,1.2,mats.concrete));
+
+    function addBuilding(x,z,w,d,h,kind=0){
+      const g=new THREE.Group(); g.position.set(x,0,z); world.add(g);
+      const body=box(g,0,h/2,0,w,h,d,mats.building[kind% mats.building.length],true);
+      const roof=box(g,0,h+.25,0,w+.5,.5,d+.5,mats.dark,true);
+      // Handmade rows of dark windows: no external textures or borrowed meshes.
+      const rows=Math.max(2,Math.floor(h/3.2));
+      for(let r=0;r<rows;r++){
+        const y=2+r*2.7;
+        if(y>h-1) continue;
+        const cols=Math.max(2,Math.floor(w/3.4));
+        for(let c=0;c<cols;c++){
+          const wx=-w/2+1.6+c*(w-3.2)/Math.max(1,cols-1);
+          box(g,wx,y,d/2+.012,.9,1.35,.04,mats.window);
+          box(g,wx,y,-d/2-.012,.9,1.35,.04,mats.window);
+        }
+      }
+      for(let r=0;r<Math.max(2,Math.floor(d/4));r++){
+        const zz=-d/2+2+r*(d-4)/Math.max(1,Math.floor(d/4)-1);
+        box(g,w/2+.012,3.8,zz,.04,1.4,.85,mats.window);
+        box(g,-w/2-.012,3.8,zz,.04,1.4,.85,mats.window);
+      }
+      addObstacle(x,z,w+1,d+1);
+      // A broken sign panel with a simple original symbol.
+      if(rand()>.42){ box(g,0,Math.min(h-1,5),d/2+.08,Math.min(7,w*.6),.75,.12,mats.dark); }
+    }
+    const buildingSpots=[
+      [-86,-86,23,20,17],[-47,-86,24,19,23],[47,-86,25,19,19],[86,-86,22,20,14],
+      [-86,-47,22,23,20],[-47,-47,20,21,14],[47,-47,22,21,25],[86,-47,23,22,18],
+      [-86,47,24,22,16],[-47,47,22,22,27],[47,47,23,22,18],[86,47,22,22,22],
+      [-86,86,24,22,21],[-47,86,23,22,16],[47,86,22,23,24],[86,86,24,22,18]
+    ];
+    buildingSpots.forEach((b,i)=>addBuilding(b[0],b[1],b[2],b[3],b[4],i));
+
+    function addCar(x,z,rot=0,colorIndex=0,damaged=false){
+      const g=new THREE.Group(); g.position.set(x,0,z); g.rotation.y=rot; world.add(g);
+      const paint=mats.carPaint[colorIndex%4];
+      box(g,0,.78,0,4.2,1.05,2.1,paint,true);
+      box(g,-.1,1.48,-.05,2.45,.85,1.8,mats.glass,true);
+      box(g,0,.35,0,4.15,.22,2.08,mats.dark);
+      [-1.35,1.35].forEach(px=>[-1.05,1.05].forEach(pz=>{const t=new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,.25,12),mats.tire);t.rotation.z=Math.PI/2;t.position.set(px,.43,pz);g.add(t);}));
+      const lamp=new THREE.Mesh(new THREE.BoxGeometry(.4,.22,.12),mats.glow);lamp.position.set(-1.85,.85,-1.07);g.add(lamp);
+      const lamp2=lamp.clone();lamp2.position.x=1.85;g.add(lamp2);
+      if(damaged){ const smoke=new THREE.Mesh(new THREE.SphereGeometry(.55,8,6),new THREE.MeshBasicMaterial({color:0x343b37,transparent:true,opacity:.35}));smoke.position.set(0,2.5,0);g.add(smoke); }
+      addObstacle(x,z,4.5,2.5);
+      return g;
+    }
+    addCar(-15,-5,.08,1,true); addCar(18,12,Math.PI,0,false); addCar(61,5,Math.PI/2,2,true); addCar(-58,7,-Math.PI/2,3,false);
+
+    function addTree(x,z,scale=1){
+      const g=new THREE.Group();g.position.set(x,0,z);g.scale.setScalar(scale);world.add(g);
+      const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.28,.42,3,7),new THREE.MeshStandardMaterial({color:0x51483b,roughness:1}));trunk.position.y=1.5;g.add(trunk);
+      const crown=new THREE.Mesh(new THREE.ConeGeometry(2.1,5.6,7),new THREE.MeshStandardMaterial({color:0x3e5545,roughness:1}));crown.position.y=5;g.add(crown);
+    }
+    for(let i=0;i<60;i++){
+      const x=(rand()-.5)*208,z=(rand()-.5)*208;
+      if(Math.abs(x)<19||Math.abs(z)<19||blocked(x,z,2))continue;
+      addTree(x,z,.65+rand()*.65);
+    }
+    // Street lamps and quarantine barriers.
+    for(let i=-4;i<=4;i++){
+      const z=i*20; if(Math.abs(z)<10)continue;
+      const pole=box(world,10,.0+3,z,.18,6,.18,mats.dark); pole.position.y=3;
+      box(world,10,6,z,.9,.16,.4,mats.glow);
+    }
+    for(let i=0;i<5;i++){
+      const x=-5+i*2.5; const b=box(world,x,.7,-14,2,.9,.55,new THREE.MeshStandardMaterial({color:0xb1a36f})); b.rotation.y=.1;
+      box(world,x,.8,-14,.6,1,.62,mats.dark);
+    }
+
+    // Character meshes are original primitives assembled for this prototype.
+    function makeCharacter(zombie=false){
+      const group=new THREE.Group();
+      const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.48,.9,4,8),zombie?mats.zombieCloth:mats.player);torso.position.y=1.45;group.add(torso);
+      const head=new THREE.Mesh(new THREE.SphereGeometry(.34,10,8),zombie?mats.zombieSkin:mats.skin);head.position.y=2.35;group.add(head);
+      const eyeMat=new THREE.MeshBasicMaterial({color:zombie?0xd4e78c:0x182326});
+      [-.13,.13].forEach(x=>{const eye=new THREE.Mesh(new THREE.SphereGeometry(.045,6,6),eyeMat);eye.position.set(x,2.39,.29);group.add(eye);});
+      const limbMat=zombie?mats.zombieSkin:mats.player;
+      const arms=[];
+      [-.62,.62].forEach((x,i)=>{const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.16,.68,3,6),limbMat);arm.position.set(x,1.55,-.03);arm.rotation.z=x<0?-.18:.18;group.add(arm);arms.push(arm);});
+      [-.23,.23].forEach(x=>{const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.19,.62,3,6),zombie?mats.zombieCloth:mats.dark);leg.position.set(x,.53,0);group.add(leg);});
+      if(!zombie){ const pack=new THREE.Mesh(new THREE.BoxGeometry(.62,.72,.28),mats.dark);pack.position.set(0,1.55,.47);group.add(pack); }
+      group.userData.arms=arms;
+      return group;
+    }
+    const player=new THREE.Group();scene.add(player);
+    const playerModel=makeCharacter(false);player.add(playerModel);player.position.set(0,0,17);player.rotation.y=Math.PI;
+
+    const state={game:'lobby',duration:300,countdown:15,timeLeft:300,health:100,kills:0,roundCoins:0,coins:0,totalKills:0,weapon:'PISTOL',owned:{PISTOL:true},damage:1,fireRate:420,speed:5.7,sprint:false,touchSprint:false,joystick:{x:0,y:0},fireHeld:false,camYaw:0,lastShot:0,spawnTimer:0,damageTimer:0,clock:0};
+    try{const saved=JSON.parse(localStorage.getItem('zs_greyhaven_save')||'{}');state.coins=Number(saved.coins)||0;state.totalKills=Number(saved.totalKills)||0;state.owned=Object.assign({PISTOL:true},saved.owned||{});state.weapon=saved.weapon||'PISTOL';if(!state.owned[state.weapon])state.weapon='PISTOL';}catch(e){}
+    function save(){try{localStorage.setItem('zs_greyhaven_save',JSON.stringify({coins:state.coins,totalKills:state.totalKills,owned:state.owned,weapon:state.weapon}));}catch(e){}}
+
+    function makeZombie(x,z){
+      const model=makeCharacter(true);model.position.set(x,0,z);model.rotation.y=rand()*Math.PI*2;scene.add(model);
+      const bar=new THREE.Group();const bg=new THREE.Mesh(new THREE.PlaneGeometry(1.15,.12),new THREE.MeshBasicMaterial({color:0x202725}));bar.position.y=3.0;bar.add(bg);const fg=new THREE.Mesh(new THREE.PlaneGeometry(1.05,.07),new THREE.MeshBasicMaterial({color:0xc2e56b}));fg.position.z=.01;fg.position.x=0;bar.add(fg);model.add(bar);
+      const zed={model,hp:3,maxHp:3,speed:1.55+rand()*.55,attackAt:0,bar,barFill:fg,phase:rand()*8};zombies.push(zed);return zed;
+    }
+    function safeSpawn(){
+      for(let i=0;i<25;i++){
+        const a=rand()*Math.PI*2,dist=23+rand()*19;
+        const x=player.position.x+Math.cos(a)*dist,z=player.position.z+Math.sin(a)*dist;
+        if(Math.abs(x)<103&&Math.abs(z)<103&&!blocked(x,z,1.3))return [x,z];
+      }
+      return [player.position.x+26,player.position.z+20];
+    }
+    function clearZombies(){for(const z of zombies)scene.remove(z.model);zombies.length=0;}
+    function toast(msg){const t=$('toast');t.textContent=msg;t.style.opacity='1';clearTimeout(toast.timer);toast.timer=setTimeout(()=>t.style.opacity='0',1500);}
+
+    function updateHud(){
+      $('healthText').textContent=Math.max(0,Math.ceil(state.health));$('healthFill').style.width=Math.max(0,state.health)+'%';
+      const m=Math.floor(state.timeLeft/60),s=Math.floor(state.timeLeft%60);$('timerText').textContent=String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');
+      $('coinText').textContent=state.coins;$('killText').textContent=state.kills;
+    }
+    function refreshLobby(){ $('lobbyCoins').textContent=state.coins;$('totalKills').textContent=state.totalKills;$('lobbyWeapon').textContent=state.weapon;$('startBtn').disabled=false; }
+    function startRound(){
+      if(state.game!=='lobby')return;
+      state.game='countdown';state.countdown=15;state.timeLeft=state.duration;state.health=100;state.kills=0;state.roundCoins=0;state.spawnTimer=1;state.damageTimer=0;state.joystick={x:0,y:0};state.fireHeld=false;
+      clearZombies();player.position.set(0,0,17);player.rotation.y=Math.PI;state.camYaw=0;
+      $('lobby').classList.add('hidden');$('topHud').classList.remove('hidden');$('controls').classList.remove('hidden');$('lookHint').classList.remove('hidden');$('crosshair').classList.remove('hidden');$('countdown').classList.remove('hidden');
+      $('countdownNum').textContent='15';$('countdownLabel').textContent='ПРИГОТВИ СЕ';updateHud();
+      for(let i=0;i<4;i++){const p=safeSpawn();makeZombie(p[0],p[1]);}
+    }
+    function beginPlay(){state.game='playing';$('countdown').classList.add('hidden');toast('ОЦЕЛЕЙ И СЪБИРАЙ МОНЕТИ');}
+    function finishRound(reason){
+      if(state.game==='gameover'||state.game==='lobby')return;
+      state.game='gameover';state.fireHeld=false;state.joystick={x:0,y:0};
+      $('topHud').classList.add('hidden');$('controls').classList.add('hidden');$('lookHint').classList.add('hidden');$('crosshair').classList.add('hidden');$('countdown').classList.add('hidden');
+      $('resultReason').textContent=reason;$('resultKills').textContent=state.kills;$('resultCoins').textContent=state.roundCoins;$('resultTotal').textContent=state.coins;
+      $('result').classList.remove('hidden');save();
+    }
+    function returnLobby(){state.game='lobby';$('result').classList.add('hidden');$('lobby').classList.remove('hidden');clearZombies();refreshLobby();}
+
+    function createTracer(from,to){
+      const geo=new THREE.BufferGeometry().setFromPoints([from.clone(),to.clone()]);
+      const line=new THREE.Line(geo,new THREE.LineBasicMaterial({color:0xffe5a0,transparent:true,opacity:.95}));scene.add(line);tracers.push({line,life:.12});
+    }
+    function shoot(){
+      if(state.game!=='playing')return;
+      const now=performance.now();if(now-state.lastShot<state.fireRate)return;state.lastShot=now;
+      const dir=new THREE.Vector3(Math.sin(player.rotation.y),0,Math.cos(player.rotation.y));
+      const origin=player.position.clone().add(new THREE.Vector3(0,1.65,0));
+      let best=null,bestDist=34,bestDot=.78;
+      for(const z of zombies){
+        const target=z.model.position.clone().sub(player.position);target.y=0;const dist=target.length();if(dist>bestDist||dist<.1)continue;
+        const dot=dir.dot(target.normalize());
+        if(dot>bestDot){best=z;bestDist=dist;bestDot=dot;}
+      }
+      let end=origin.clone().add(dir.clone().multiplyScalar(30));
+      if(best){
+        end=best.model.position.clone().add(new THREE.Vector3(0,1.4,0));best.hp-=state.damage;best.barFill.scale.x=Math.max(.02,best.hp/best.maxHp);best.barFill.position.x=-(1-best.hp/best.maxHp)*.52;
+        if(best.hp<=0){
+          scene.remove(best.model);zombies.splice(zombies.indexOf(best),1);state.kills++;state.totalKills++;const reward=10+Math.floor(rand()*6);state.coins+=reward;state.roundCoins+=reward;save();toast('+'+reward+' МОНЕТИ · ZOMBIE ELIMINATED');
+        }
+      }
+      createTracer(origin,end);updateHud();
+    }
+
+    const camTarget=new THREE.Vector3();
+    function updatePlayer(dt){
+      const j=state.joystick;const mag=Math.hypot(j.x,j.y);if(mag>.08){
+        const forward=new THREE.Vector3(-Math.sin(state.camYaw),0,-Math.cos(state.camYaw));
+        const right=new THREE.Vector3(Math.cos(state.camYaw),0,-Math.sin(state.camYaw));
+        const move=right.clone().multiplyScalar(j.x).add(forward.clone().multiplyScalar(-j.y)).normalize();
+        const speed=state.sprint?state.speed*1.55:state.speed;
+        const nx=player.position.x+move.x*speed*dt,nz=player.position.z+move.z*speed*dt;
+        if(!blocked(nx,player.position.z,.72))player.position.x=THREE.MathUtils.clamp(nx,-108,108);
+        if(!blocked(player.position.x,nz,.72))player.position.z=THREE.MathUtils.clamp(nz,-108,108);
+        player.rotation.y=Math.atan2(move.x,move.z);
+        playerModel.position.y=Math.sin(state.clock*12)*.035;
+        playerModel.userData.arms.forEach((a,i)=>a.rotation.x=Math.sin(state.clock*13+i)*.18);
+      }else{playerModel.position.y=0;playerModel.userData.arms.forEach(a=>a.rotation.x=0);}
+      const offset=new THREE.Vector3(Math.sin(state.camYaw)*10,7.2,Math.cos(state.camYaw)*10);
+      camTarget.copy(player.position).add(offset);camera.position.lerp(camTarget,1-Math.pow(.001,dt));camera.lookAt(player.position.x,player.position.y+1.5,player.position.z);
+    }
+    function updateZombies(dt){
+      for(let i=zombies.length-1;i>=0;i--){
+        const z=zombies[i],pos=z.model.position;const to=player.position.clone().sub(pos);to.y=0;const dist=to.length();
+        if(dist>1.45){to.normalize();const nx=pos.x+to.x*z.speed*dt,nz=pos.z+to.z*z.speed*dt;
+          if(!blocked(nx,nz,.65)){pos.x=nx;pos.z=nz;}else{const side=new THREE.Vector3(-to.z,0,to.x);const sx=pos.x+side.x*z.speed*dt,sz=pos.z+side.z*z.speed*dt;if(!blocked(sx,sz,.65)){pos.x=sx;pos.z=sz;}}
+          z.model.rotation.y=Math.atan2(to.x,to.z);
+        }else if(performance.now()>z.attackAt){z.attackAt=performance.now()+1050;state.health=Math.max(0,state.health-8);updateHud();}
+        z.model.position.y=Math.sin(state.clock*7+z.phase)*.045;
+      }
+    }
+    function updateRound(dt){
+      if(state.game==='countdown'){
+        state.countdown-=dt;$('countdownNum').textContent=String(Math.max(0,Math.ceil(state.countdown)));
+        if(state.countdown<=0)beginPlay();
+      }else if(state.game==='playing'){
+        state.timeLeft-=dt;if(state.timeLeft<=0){state.timeLeft=0;updateHud();finishRound('Времето изтече. Върна се в лобито.');return;}
+        state.spawnTimer-=dt;if(state.spawnTimer<=0&&zombies.length<14){const p=safeSpawn();makeZombie(p[0],p[1]);state.spawnTimer=2.6+rand()*1.7;}
+        updatePlayer(dt);updateZombies(dt);if(state.fireHeld)shoot();updateHud();
+        if(state.health<=0)finishRound('Героят беше победен от заразените.');
+      }else{updatePlayer(dt);}
+    }
+
+    // Touch joystick and right-side camera drag.
+    const stick=$('stickBase'),knob=$('stickKnob');let stickPointer=null;
+    function setStick(e){const r=stick.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let dx=e.clientX-cx,dy=e.clientY-cy;const max=34,dist=Math.hypot(dx,dy);if(dist>max){dx=dx/dist*max;dy=dy/dist*max;}knob.style.transform=`translate(${dx}px,${dy}px)`;state.joystick={x:dx/max,y:dy/max};}
+    stick.addEventListener('pointerdown',e=>{stickPointer=e.pointerId;stick.setPointerCapture(e.pointerId);setStick(e);});
+    stick.addEventListener('pointermove',e=>{if(stickPointer===e.pointerId)setStick(e);});
+    function resetStick(e){if(stickPointer===e.pointerId){stickPointer=null;knob.style.transform='translate(0,0)';state.joystick={x:0,y:0};}}
+    stick.addEventListener('pointerup',resetStick);stick.addEventListener('pointercancel',resetStick);
+    const fire=$('fireBtn');fire.addEventListener('pointerdown',e=>{e.preventDefault();state.fireHeld=true;fire.setPointerCapture(e.pointerId);shoot();});
+    const stopFire=()=>state.fireHeld=false;fire.addEventListener('pointerup',stopFire);fire.addEventListener('pointercancel',stopFire);fire.addEventListener('lostpointercapture',stopFire);
+    $('sprintBtn').addEventListener('pointerdown',()=>{state.touchSprint=true;state.sprint=true;});['pointerup','pointercancel','pointerleave'].forEach(ev=>$('sprintBtn').addEventListener(ev,()=>{state.touchSprint=false;state.sprint=false;}));
+    let lookPointer=null,lastLookX=0;
+    renderer.domElement.addEventListener('pointerdown',e=>{if(e.clientX>window.innerWidth*.52&&state.game==='playing'){lookPointer=e.pointerId;lastLookX=e.clientX;}});
+    renderer.domElement.addEventListener('pointermove',e=>{if(lookPointer===e.pointerId){const dx=e.clientX-lastLookX;lastLookX=e.clientX;state.camYaw-=dx*.006;}});
+    ['pointerup','pointercancel'].forEach(ev=>renderer.domElement.addEventListener(ev,e=>{if(lookPointer===e.pointerId)lookPointer=null;}));
+    const keys={};window.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='Space'){state.fireHeld=true;e.preventDefault();}});window.addEventListener('keyup',e=>{keys[e.code]=false;if(e.code==='Space')state.fireHeld=false;});
+    function keyboardInput(){if(state.game==='playing'){let x=0,y=0;if(keys.KeyA||keys.ArrowLeft)x--;if(keys.KeyD||keys.ArrowRight)x++;if(keys.KeyW||keys.ArrowUp)y--;if(keys.KeyS||keys.ArrowDown)y++;if(x||y){const m=Math.hypot(x,y);state.joystick={x:x/m,y:y/m};if(keys.ShiftLeft||keys.ShiftRight)state.sprint=true;}else if(stickPointer===null)state.joystick={x:0,y:0};state.sprint=state.touchSprint||!!(keys.ShiftLeft||keys.ShiftRight);}}
+
+    // Menus, local progression and first armory items.
+    document.querySelectorAll('[data-duration]').forEach(btn=>btn.addEventListener('click',()=>{document.querySelectorAll('[data-duration]').forEach(b=>b.classList.remove('active'));btn.classList.add('active');state.duration=Number(btn.dataset.duration);}));
+    $('startBtn').addEventListener('click',startRound);$('returnLobby').addEventListener('click',returnLobby);
+    function openModal(html){$('modalContent').innerHTML=html;$('modal').classList.remove('hidden');}
+    $('closeModal').addEventListener('click',()=>$('modal').classList.add('hidden'));
+    $('armoryBtn').addEventListener('click',()=>{
+      const weapons=[['PISTOL','Стандартно оръжие · 1 щета',0,1,420],['SMG','Бърза стрелба · 1 щета',250,1,180],['RIFLE','По-силен изстрел · 2 щети',600,2,520]];
+      let html='<div class="eyebrow">GREYHAVEN ARMORY</div><h2 class="modal-title">ОРЪЖЕЙНА</h2><p class="muted" style="font-size:11px">Монети: '+state.coins+' · Оръжията се запазват между рундовете.</p>';
+      weapons.forEach(w=>{const owned=!!state.owned[w[0]],equipped=state.weapon===w[0];html+='<div class="shop-item"><div><div class="shop-name">'+w[0]+'</div><div class="shop-desc">'+w[1]+'</div></div><button data-weapon="'+w[0]+'" '+(equipped?'disabled':'')+'>'+(equipped?'EQUIPPED':owned?'EQUIP':w[2]+' COINS')+'</button></div>';});
+      html+='<p class="fineprint">Гранати, молотовки и специални оръжия ще добавим в следващ етап след базовата бойна система.</p>';
+      openModal(html);
+      document.querySelectorAll('[data-weapon]').forEach(b=>b.addEventListener('click',()=>{const name=b.dataset.weapon;const w=weapons.find(a=>a[0]===name);if(state.owned[name]){state.weapon=name;state.damage=w[3];state.fireRate=w[4];toast('EQUIPPED: '+name);}else if(state.coins>=w[2]){state.coins-=w[2];state.owned[name]=true;state.weapon=name;state.damage=w[3];state.fireRate=w[4];save();toast('UNLOCKED: '+name);}else{toast('НЯМА ДОСТАТЪЧНО МОНЕТИ');} $('modal').classList.add('hidden');refreshLobby();}));
+    });
+    $('garageBtn').addEventListener('click',()=>openModal('<div class="eyebrow">GREYHAVEN GARAGE</div><h2 class="modal-title">ГАРАЖ</h2><p class="muted" style="font-size:12px;line-height:1.6">Гаражът е част от плана за следващ етап. Първо ще добавим управление на автомобил, след това бронирани коли и специални способности: огън, електрически импулс, шипове и ракети.</p><div class="shop-item"><div><div class="shop-name">FLAME CAR</div><div class="shop-desc">Огнехвъргачка отпред · планирана</div></div><span class="muted">SOON</span></div><div class="shop-item"><div><div class="shop-name">THUNDER</div><div class="shop-desc">Електрически импулс · планиран</div></div><span class="muted">SOON</span></div>'));
+    $('recordsBtn').addEventListener('click',()=>openModal('<div class="eyebrow">SURVIVOR RECORDS</div><h2 class="modal-title">СТАТИСТИКА</h2><div class="stats-row"><span class="muted">Общо елиминации</span><strong>'+state.totalKills+'</strong></div><div class="stats-row"><span class="muted">Налични монети</span><strong>'+state.coins+'</strong></div><div class="stats-row"><span class="muted">Притежавани оръжия</span><strong>'+Object.keys(state.owned).filter(k=>state.owned[k]).length+'</strong></div>'));
+
+    // Low-cost visual loop for iPhone browsers.
+    const clock=new THREE.Clock();
+    function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);state.clock+=dt;keyboardInput();updateRound(dt);
+      for(let i=tracers.length-1;i>=0;i--){tracers[i].life-=dt;if(tracers[i].life<=0){scene.remove(tracers[i].line);tracers.splice(i,1);}}
+      renderer.render(scene,camera);
+    }
+    animate();
+    window.addEventListener('resize',()=>{camera.aspect=window.innerWidth/window.innerHeight;camera.updateProjectionMatrix();renderer.setSize(window.innerWidth,window.innerHeight);renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.35));});
+    refreshLobby();updateHud();
+  </script>
+</body>
+</html>
